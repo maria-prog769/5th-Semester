@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FruitSense | AI Fruit Classifier</title>
+    <style>
+        :root {
+            --bg: #f3f6ff;
+            --surface: rgba(255, 255, 255, .88);
+            --surface-solid: #ffffff;
+            --text: #172033;
+            --muted: #69758b;
+            --primary: #6257e8;
+            --secondary: #9b5de5;
+            --accent: #17b890;
+            --border: #e4e8f2;
+            --shadow: 0 22px 65px rgba(39, 48, 90, .13);
+            --soft: #eeedff;
+        }
+
+        [data-theme="ocean"] {
+            --bg: #eaf6fb; --surface: rgba(255,255,255,.9);
+            --text: #123047; --muted: #607b8c; --primary: #087eaa;
+            --secondary: #26a6a1; --accent: #18a999; --border: #d6e9f0;
+            --soft: #e0f4f8;
+        }
+        [data-theme="sunset"] {
+            --bg: #fff2ed; --surface: rgba(255,255,255,.9);
+            --text: #432a35; --muted: #876b72; --primary: #e45b70;
+            --secondary: #f29e4c; --accent: #d96c4b; --border: #f4ded7;
+            --soft: #ffebe4;
+        }
+        [data-theme="forest"] {
+            --bg: #edf6ef; --surface: rgba(255,255,255,.9);
+            --text: #1d382c; --muted: #6a8073; --primary: #287a58;
+            --secondary: #83a95c; --accent: #4b956b; --border: #d9e9dc;
+            --soft: #e4f2e7;
+        }
+        [data-theme="midnight"] {
+            --bg: #101525; --surface: rgba(29, 38, 61, .94);
+            --surface-solid: #1d263d; --text: #f3f5ff; --muted: #a8b1c8;
+            --primary: #9b8cff; --secondary: #d17be8; --accent: #54d6b2;
+            --border: #35405e; --shadow: 0 22px 65px rgba(0,0,0,.3);
+            --soft: #303052;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; color: var(--text);
+            background:
+                radial-gradient(circle at 10% 10%, color-mix(in srgb, var(--secondary) 17%, transparent), transparent 28%),
+                radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 30%),
+                var(--bg);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            transition: background .25s ease, color .25s ease;
+        }
+        .page { width: min(1120px, calc(100% - 36px)); margin: auto; padding: 28px 0 42px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 38px; }
+        .brand { display: flex; align-items: center; gap: 12px; font-weight: 850; letter-spacing: -.5px; font-size: 1.15rem; }
+        .brand-mark {
+            display: grid; place-items: center; width: 43px; height: 43px; border-radius: 15px;
+            color: white; font-size: 1.35rem; background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 28%, transparent);
+        }
+        .theme-control { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .86rem; font-weight: 650; }
+        select {
+            color: var(--text); background: var(--surface-solid); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 34px 10px 12px; font: inherit; outline: none;
+        }
+        .hero { text-align: center; max-width: 700px; margin: 0 auto 30px; }
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+            border-radius: 99px; color: var(--primary); background: var(--soft);
+            font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        }
+        h1 { margin: 17px 0 10px; font-size: clamp(2.2rem, 5vw, 3.65rem); line-height: 1.06; letter-spacing: -2px; }
+        h1 span { color: var(--primary); }
+        .hero p { color: var(--muted); line-height: 1.7; margin: 0; font-size: 1.02rem; }
+        .layout { display: grid; grid-template-columns: 1.08fr .92fr; gap: 22px; align-items: stretch; }
+        .panel {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 25px;
+            box-shadow: var(--shadow); padding: clamp(22px, 4vw, 34px); backdrop-filter: blur(16px);
+        }
+        .panel-heading { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; margin-bottom: 26px; }
+        h2 { margin: 0 0 7px; font-size: 1.3rem; letter-spacing: -.4px; }
+        .subtext { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+        .step {
+            flex: 0 0 auto; padding: 7px 10px; border-radius: 10px; color: var(--primary);
+            background: var(--soft); font-size: .75rem; font-weight: 800;
+        }
+        .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .field { margin-bottom: 19px; }
+        .field.full { grid-column: 1 / -1; }
+        label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 9px; font-size: .9rem; font-weight: 750; }
+        label small { color: var(--muted); font-weight: 500; }
+        .input-wrap { position: relative; }
+        input {
+            width: 100%; border: 1.5px solid var(--border); border-radius: 14px;
+            padding: 15px 48px 15px 15px; background: var(--surface-solid);
+            color: var(--text); font: inherit; font-size: 1rem; outline: none;
+            transition: border .2s, box-shadow .2s;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 13%, transparent); }
+        .unit { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .8rem; }
+        .hint { margin: 7px 0 0; color: var(--muted); font-size: .77rem; }
+        .predict-btn {
+            width: 100%; border: 0; border-radius: 14px; padding: 16px 20px; cursor: pointer;
+            color: white; font: inherit; font-weight: 800; font-size: .98rem;
+            background: linear-gradient(110deg, var(--primary), var(--secondary));
+            box-shadow: 0 12px 24px color-mix(in srgb, var(--primary) 25%, transparent);
+            transition: transform .2s, filter .2s;
+        }
+        .predict-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .predict-btn:active { transform: translateY(0); }
+        .message { margin-top: 18px; padding: 14px 16px; border-radius: 14px; line-height: 1.5; font-size: .9rem; }
+        .error { color: #b42338; background: #fff0f1; border: 1px solid #ffd1d6; }
+        .result-card { margin-top: 18px; padding: 19px; border-radius: 17px; background: var(--soft); border: 1px solid var(--border); }
+        .result-label { color: var(--muted); font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+        .fruit-result { display: flex; align-items: center; gap: 12px; margin: 9px 0 6px; font-size: 1.75rem; font-weight: 900; }
+        .fruit-icon { font-size: 2rem; }
+        .result-note { color: var(--muted); font-size: .83rem; }
+        .side-panel { display: flex; flex-direction: column; }
+        .fruit-art {
+            min-height: 215px; display: grid; place-items: center; border-radius: 19px; margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--soft), color-mix(in srgb, var(--secondary) 13%, var(--surface-solid)));
+            overflow: hidden; position: relative;
+        }
+        .fruit-art:before, .fruit-art:after { content: ""; position: absolute; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent); }
+        .fruit-art:before { width: 180px; height: 180px; }
+        .fruit-art:after { width: 235px; height: 235px; }
+        .fruit-emoji { position: relative; z-index: 1; font-size: 6.4rem; filter: drop-shadow(0 12px 10px rgba(0,0,0,.12)); }
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 17px 0 22px; }
+        .stat { padding: 15px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface-solid); }
+        .stat strong { display: block; font-size: 1.35rem; color: var(--primary); margin-bottom: 4px; }
+        .stat span { color: var(--muted); font-size: .76rem; }
+        .how-title { font-size: .9rem; font-weight: 800; margin-bottom: 12px; }
+        .how-list { display: grid; gap: 12px; }
+        .how-item { display: flex; align-items: flex-start; gap: 11px; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+        .number { flex: 0 0 25px; height: 25px; border-radius: 9px; display: grid; place-items: center; color: var(--primary); background: var(--soft); font-weight: 850; font-size: .75rem; }
+        .footer { text-align: center; color: var(--muted); font-size: .78rem; padding-top: 25px; }
+        @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side-panel { min-height: auto; } .fruit-art { min-height: 170px; } }
+        @media (max-width: 520px) {
+            .page { width: min(100% - 22px, 1120px); padding-top: 18px; }
+            .topbar { align-items: flex-start; margin-bottom: 30px; }
+            .theme-control { flex-direction: column; align-items: flex-end; gap: 5px; }
+            .field-grid { grid-template-columns: 1fr; gap: 0; }
+            .field.full { grid-column: auto; }
+            h1 { letter-spacing: -1.2px; }
+            .panel { border-radius: 20px; }
+        }
+    </style>
+</head>
+<body data-theme="violet">
+    <main class="page">
+        <header class="topbar">
+            <div class="brand"><div class="brand-mark">✦</div> FruitSense AI</div>
+            <div class="theme-control">
+                <label for="theme" style="margin:0">Color theme</label>
+                <select id="theme" aria-label="Choose color theme">
+                    <option value="violet">Violet Dream</option>
+                    <option value="ocean">Ocean Blue</option>
+                    <option value="sunset">Sunset Glow</option>
+                    <option value="forest">Forest Green</option>
+                    <option value="midnight">Midnight</option>
+                </select>
+            </div>
+        </header>
+
+        <section class="hero">
+            <div class="eyebrow">✧ Machine learning lab project</div>
+            <h1>Meet your fruit's <span>AI identity.</span></h1>
+            <p>Enter three simple fruit features and let a Decision Tree model predict whether your fruit is a Lemon, Orange or Apple.</p>
+        </section>
+
+        <section class="layout">
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Fruit details</h2>
+                        <div class="subtext">Fill in the measurements below to get a prediction.</div>
+                    </div>
+                    <span class="step">01 / INPUT</span>
+                </div>
+
+                <form method="POST" action="/">
+                    <div class="field-grid">
+                        <div class="field">
+                            <label for="sweetness">Sweetness <small>0–10</small></label>
+                            <div class="input-wrap">
+                                <input id="sweetness" name="sweetness" type="number" min="0" max="10" step="any" required value="{{ entered_values.sweetness }}">
+                                <span class="unit">/ 10</span>
+                            </div>
+                            <p class="hint">How sweet is the fruit?</p>
+                        </div>
+                        <div class="field">
+                            <label for="sourness">Sourness <small>0–10</small></label>
+                            <div class="input-wrap">
+                                <input id="sourness" name="sourness" type="number" min="0" max="10" step="any" required value="{{ entered_values.sourness }}">
+                                <span class="unit">/ 10</span>
+                            </div>
+                            <p class="hint">How sour is the fruit?</p>
+                        </div>
+                        <div class="field full">
+                            <label for="weight_g">Fruit weight <small>50–300 g</small></label>
+                            <div class="input-wrap">
+                                <input id="weight_g" name="weight_g" type="number" min="50" max="300" step="any" required value="{{ entered_values.weight_g }}">
+                                <span class="unit">grams</span>
+                            </div>
+                            <p class="hint">Enter the fruit's weight in grams.</p>
+                        </div>
+                    </div>
+                    <button class="predict-btn" type="submit">✦ &nbsp; Predict my fruit</button>
+                </form>
+
+                {% if error %}
+                    <div class="message error" role="alert">⚠️ {{ error }}</div>
+                {% endif %}
+
+                {% if prediction %}
+                    <div class="result-card" aria-live="polite">
+                        <div class="result-label">Your AI prediction</div>
+                        <div class="fruit-result">
+                            <span class="fruit-icon">
+                                {% if prediction == "Lemon" %}🍋{% elif prediction == "Orange" %}🍊{% else %}🍎{% endif %}
+                            </span>
+                            <span>{{ prediction }}</span>
+                        </div>
+                        <div class="result-note">
+                            Input: Sweetness {{ entered_values.sweetness }}/10 ·
+                            Sourness {{ entered_values.sourness }}/10 ·
+                            Weight {{ entered_values.weight_g }} g
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <aside class="panel side-panel">
+                <div class="fruit-art"><div class="fruit-emoji">🍋🍊🍎</div></div>
+                <h2>Inside the AI lab</h2>
+                <div class="subtext">The classifier learns patterns from the fictional fruit dataset supplied in Lab 12.</div>
+                <div class="stats">
+                    <div class="stat"><strong>3</strong><span>Fruit classes</span></div>
+                    <div class="stat"><strong>{{ "%.2f"|format(accuracy) }}%</strong><span>Test accuracy</span></div>
+                    <div class="stat"><strong>3</strong><span>Input features</span></div>
+                    <div class="stat"><strong>75 / 25</strong><span>Train / test split</span></div>
+                </div>
+                <div class="how-title">How it works</div>
+                <div class="how-list">
+                    <div class="how-item"><span class="number">1</span><span><b>Enter features</b><br>Provide sweetness, sourness and weight.</span></div>
+                    <div class="how-item"><span class="number">2</span><span><b>Decision Tree checks</b><br>The saved model follows learned conditions.</span></div>
+                    <div class="how-item"><span class="number">3</span><span><b>See the result</b><br>Flask displays the predicted fruit in your browser.</span></div>
+                </div>
+            </aside>
+        </section>
+        <footer class="footer">CS-344L · Artificial Intelligence Lab 12 · Decision Tree + Flask</footer>
+    </main>
+
+    <script>
+        const themePicker = document.getElementById("theme");
+        const savedTheme = localStorage.getItem("fruitsense-theme") || "violet";
+        document.body.dataset.theme = savedTheme;
+        themePicker.value = savedTheme;
+        themePicker.addEventListener("change", function () {
+            document.body.dataset.theme = this.value;
+            localStorage.setItem("fruitsense-theme", this.value);
+        });
+    </script>
+</body>
+</html>
